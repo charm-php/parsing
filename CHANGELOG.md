@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- CI: a GitHub Actions workflow runs `php run-tests.php` on PHP 8.3 to 8.5 with the portable targets
+  off (`CHARM_TARGETS=none`). The C, JavaScript and Python targets (gcc, node, python3) are not
+  covered by CI; run them locally.
+- Fix: `Snippet::$namespace` and `StringTools::$length` are declared. They were created as dynamic
+  properties, which has been deprecated since PHP 8.2. Under `php -n` the deprecation was printed into
+  the output of the tutorials' standalone parsers, so 0050 and 0054 failed in a clean PHP 8.3 container.
+  Covered by `charm-tests/0060-no-dynamic-properties.php`.
+- `config.platform.php` is 8.3.0, so the lock works on the PHP 8.3 floor (doctrine/instantiator
+  2.0.0 instead of 2.1.0, which needs PHP 8.4).
+- run-tests.php has a list of known failures (`KNOWN_FAILURES`): such a sub-test that fails is
+  reported as an expected failure, and one that passes fails the run.
+- Known bug: `charm-tests/0015-compiled-nothing.php` sub-test 3. The compiled parser returns `NULL`
+  for `R = "x" | \nothing` on empty input, where the interpreter returns `true`. It has failed
+  since 0.2.0 or earlier and is listed in `KNOWN_FAILURES`.
+
 ## 0.3.0
 
 - **Portable targets (C, JavaScript, Python).** `charm-compile --target c|js|python` emits a standalone parser (a table-driven

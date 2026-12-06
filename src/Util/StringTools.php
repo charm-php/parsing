@@ -4,6 +4,7 @@ namespace Charm\Parsing\Util;
 class StringTools {
 
     private $s;
+    public int $length;   // strlen() of the string
 
     public function __construct(string $s) {
         $this->s = $s;
