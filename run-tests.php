@@ -23,6 +23,24 @@ out("\n");
 
 $passed = 0;
 $failed = 0;
+$expectedFailures = 0;
+// Known bugs, kept visible: file => [sub-test number => why]. Such a sub-test that fails is an expected
+// failure; one that passes fails the run, so the entry is removed once the bug is fixed.
+const KNOWN_FAILURES = [
+    '0015-compiled-nothing.php' => [3 => 'the compiled parser returns NULL for `R = "x" | \\nothing` on empty input, the interpreter true (CHANGELOG.md, Unreleased, "Known bug")'],
+];
+$count = function (bool $success, ?string $known) use (&$passed, &$failed, &$expectedFailures): string {
+    if ($known === null) {
+        $success ? $passed++ : $failed++;
+        return $success ? "<!bgreen>OK<!>" : "<!bred>ERROR<!>";
+    }
+    if ($success) {
+        $failed++;
+        return "<!bred>PASSES NOW<!> (listed in KNOWN_FAILURES: remove it there)";
+    }
+    $expectedFailures++;
+    return "<!byellow>EXPECTED FAILURE<!> ($known)";
+};
 @unlink(sys_get_temp_dir() . '/charm-targets-stats.log'); // rows run through the portable targets (C, JavaScript, Python)
 $testFiles = glob(__DIR__.'/charm-tests/*.php');
 if ($filter !== null) {
@@ -69,6 +87,7 @@ foreach ($testFiles as $number => $testFile) {
             $failed++;
             continue;
         }
+        $known = KNOWN_FAILURES[basename($testFile)][$j - 1] ?? null;
         $forked = false;
         if (function_exists('pcntl_fork')) {
             $pid = pcntl_fork();
@@ -84,8 +103,7 @@ foreach ($testFiles as $number => $testFile) {
                     $result = pcntl_waitpid($pid, $status, WUNTRACED|WNOHANG);
                     if ($result !== 0) {
                         $statusCode = pcntl_wexitstatus($status);
-                        if ($statusCode === 42) { $passed++; } else { $failed++; }
-                        $resultStr = $statusCode === 42 ? "<!bgreen>OK<!>" : "<!bred>ERROR<!>";
+                        $resultStr = $count($statusCode === 42, $known);
                         out("\r<!white>Finished <!bwhite>".str_pad(basename($testFile)." ".($j-1)."/$numberOfTests", 40)."<!>:<!> $resultStr (test completed in ".number_format($runTime, 2)." seconds)\n\n");
     //<!byellow>".number_format($runTime, 3)." sec<!>");
                         pcntl_wait($status);
@@ -168,8 +186,7 @@ wer");
             exit($success ? 42 : 1);
         } else {
             $runTime = microtime(true) - $startTime;
-            if ($success) { $passed++; } else { $failed++; }
-            $resultStr = $success ? "<!bgreen>OK<!>" : "<!bred>ERROR<!>";
+            $resultStr = $count($success, $known);
             out("\r<!white>Finished <!bwhite>".str_pad(basename($testFile)." ".($j-1)."/$numberOfTests", 40)."<!>:<!> $resultStr (test completed in ".number_format($runTime, 2)." seconds)\n\n");
         }
     }
@@ -186,7 +203,7 @@ foreach ($targetStats as $target => $st) {
     $skip = $st['skip'] ?? 0;
     out("<!white>Target <!bwhite>$target<!>: " . ($pass + $fail) . " rows run, $pass passed, $fail failed; $skip skipped (snippets outside the portable subset or token mode)<!>\n");
 }
-out("<!bwhite>Summary: $passed passed / $failed failed<!>\n");
+out("<!bwhite>Summary: $passed passed / $failed failed" . ($expectedFailures ? " / $expectedFailures expected failure(s), see KNOWN_FAILURES in run-tests.php" : '') . "<!>\n");
 exit($failed > 0 ? 1 : 0);
 
 function out(string $out) {

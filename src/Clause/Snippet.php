@@ -47,6 +47,7 @@ class Snippet extends Terminal {
     protected $invoker;             // the compiled callback function
     protected $variables;           // the variables that the code tries to access
     protected ?string $snippetName = null;  // registry name assigned by Grammar
+    protected string $namespace;            // the namespace the snippet's code runs in, with a trailing \\
     private bool $usesPosition = false;     // does the code read $_offset, $_line or $_column
 
     public function __construct(string $code, int $modifier, ?string $name, string $namespace='') {

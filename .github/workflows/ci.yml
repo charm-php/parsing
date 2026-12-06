@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pcntl
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      # The PHP engines only: the portable targets (C, JavaScript, Python through gcc, node and
+      # python3) are not covered here. Known failures are listed in run-tests.php (KNOWN_FAILURES).
+      - run: php run-tests.php
+        env:
+          CHARM_TARGETS: none
